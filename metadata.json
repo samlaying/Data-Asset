@@ -1,0 +1,5 @@
+{
+  "name": "My Belongings & Expense Tracker",
+  "description": "A full-stack application for managing personal items with AI recognition and tracking monthly expenses.",
+  "requestFramePermissions": ["camera"]
+}
