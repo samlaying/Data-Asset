@@ -6,3 +6,18 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Database
+*.sqlite
+*.db
+
+# IDE & Claude
+.claude/
+.idea/
+.vscode/
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
