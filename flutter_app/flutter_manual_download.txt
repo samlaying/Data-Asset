@@ -1,0 +1,88 @@
+Flutter Windows 工具手动下载和安装指南
+===========================================
+
+问题原因：
+- 文件下载不完整（只有11MB，需要80.55MB）
+- 网络连接不稳定导致下载失败
+
+解决方案：手动下载并安装
+==========================
+
+步骤1：清理环境
+------------
+打开 PowerShell 或 CMD，执行：
+
+taskkill /F /IM flutter.bat /T
+taskkill /F /IM dart.exe /T
+taskkill /F /IM FlutterPlugins.exe /T
+
+步骤2：删除不完整的文件
+---------------------
+cd "D:\weianzhaung\flutter\bin\cache\downloads\storage.flutter-io.cn\flutter_infra_release\flutter\42d3d75a56efe1a2e9902f52dc8006099c45d937\windows-x64-debug\"
+del windows-x64-flutter.zip
+
+步骤3：手动下载文件（选择以下任一方法）
+------------------------------------
+
+方法A：使用浏览器下载（推荐）
+1. 打开浏览器，访问下载链接：
+   https://storage.flutter-io.cn/flutter_infra_release/flutter/42d3d75a56efe1a2e9902f52dc8006099c45d937/windows-x64-debug/windows-x64-flutter.zip
+
+2. 下载完成后，将文件移动到：
+   D:\weianzhaung\flutter\bin\cache\downloads\storage.flutter-io.cn\flutter_infra_release\flutter\42d3d75a56efe1a2e9902f52dc8006099c45d937\windows-x64-debug\
+
+方法B：使用PowerShell下载
+在PowerShell中执行：
+
+$Url = "https://storage.flutter-io.cn/flutter_infra_release/flutter/42d3d75a56efe1a2e9902f52dc8006099c45d937/windows-x64-debug/windows-x64-flutter.zip"
+$OutputPath = "D:\weianzhaung\flutter\bin\cache\downloads\storage.flutter-io.cn\flutter_infra_release\flutter\42d3d75a56efe1a2e9902f52dc8006099c45d937\windows-x64-debug\windows-x64-flutter.zip"
+Invoke-WebRequest -Uri $Url -OutFile $OutputPath -TimeoutSec 600
+
+方法C：使用curl下载（如果在Git Bash中）
+curl -L "https://storage.flutter-io.cn/flutter_infra_release/flutter/42d3d75a56efe1a2e9902f52dc8006099c45d937/windows-x64-debug/windows-x64-flutter.zip" -o "/d/weianzhaung/flutter/bin/cache/downloads/storage.flutter-io.cn/flutter_infra_release/flutter/42d3d75a56efe1a2e9902f52dc8006099c45d937/windows-x64-debug/windows-x64-flutter.zip" --connect-timeout 30 --max-time 600
+
+步骤4：验证文件大小
+-----------------
+下载完成后，检查文件大小是否为 80.55MB (84,472,059 字节)
+
+在PowerShell中执行：
+(Get-Item "D:\weianzhaung\flutter\bin\cache\downloads\storage.flutter-io.cn\flutter_infra_release\flutter\42d3d75a56efe1a2e9902f52dc8006099c45d937\windows-x64-debug\windows-x64-flutter.zip").Length
+
+应该显示：84472059
+
+步骤5：运行Flutter应用
+---------------------
+cd F:\Data-Asset\flutter_app
+flutter run -d windows
+
+或设置镜像源后运行：
+$env:PUB_HOSTED_URL="https://mirrors.tuna.tsinghua.edu.cn/dart-pub"
+$env:FLUTTER_STORAGE_BASE_URL="https://mirrors.tuna.tsinghua.edu.cn/flutter"
+flutter run -d windows
+
+故障排除
+========
+
+如果仍然失败：
+1. 检查网络连接稳定性
+2. 尝试使用VPN或代理
+3. 使用其他镜像源（阿里云、腾讯云）
+4. 检查防火墙设置
+
+备用镜像源：
+- 清华大学：https://mirrors.tuna.tsinghua.edu.cn/flutter
+- 阿里云：https://mirrors.aliyun.com/flutter
+- 腾讯云：https://mirrors.cloud.tencent.com/flutter
+
+文件信息
+========
+- 文件名：windows-x64-flutter.zip
+- 大小：80.55 MB (84,472,059 字节)
+- Flutter版本：3.41.9
+- 引擎版本：42d3d75a56efe1a2e9902f52dc8006099c45d937
+- 平台：Windows x64 Debug
+
+联系方式
+========
+如遇到问题，请检查Flutter官方文档：
+https://flutter.cn/docs/development/windows-desktop-build
