@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
+import '../services/mock_api_service.dart';
+import '../config/api_config.dart';
+import '../utils/network_diagnostics.dart';
 
 class StatsScreen extends StatefulWidget {
   final void Function(String, {dynamic params}) onNavigate;
@@ -14,6 +16,9 @@ class StatsScreen extends StatefulWidget {
 
 class _StatsScreenState extends State<StatsScreen> {
   Stats? stats;
+  String? errorMessage;
+  bool isLoading = true;
+  bool useMockData = false; // 是否使用模拟数据
 
   static const _colors = [
     Color(0xFFFFB778),
@@ -31,20 +36,276 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   Future<void> _loadStats() async {
-    final data = await api.getStats();
-    if (mounted) setState(() => stats = data);
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      debugPrint('正在加载统计数据...');
+      debugPrint('使用${useMockData ? "模拟" : "真实"}API...');
+      debugPrint('API地址: ${ApiConfig.baseUrl}');
+
+      final data = useMockData
+          ? await mockApi.getStats()
+          : await api.getStats();
+
+      if (mounted) {
+        setState(() {
+          stats = data;
+          isLoading = false;
+        });
+        debugPrint('统计数据加载成功！');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          errorMessage = '加载失败: $e';
+          isLoading = false;
+        });
+        debugPrint('加载统计数据失败: $e');
+      }
+    }
+  }
+
+  void _toggleDataSource() {
+    setState(() {
+      useMockData = !useMockData;
+    });
+    _loadStats();
+  }
+
+  Future<void> _runDiagnostics() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('正在运行网络诊断...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    try {
+      final results = await NetworkDiagnostics.runDiagnostics();
+
+      if (mounted) {
+        Navigator.pop(context); // 关闭加载对话框
+
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('网络诊断结果'),
+            content: SingleChildScrollView(
+              child: Text(
+                NetworkDiagnostics.generateDiagnosticsReport(results),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('关闭'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _loadStats();
+                },
+                child: const Text('重试'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context); // 关闭加载对话框
+
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('诊断失败'),
+            content: Text('运行诊断时出错: $e'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('关闭'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (stats == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Color(0xFFFFB778))),
+    if (isLoading) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(color: Color(0xFFFFB778)),
+              const SizedBox(height: 16),
+              const Text(
+                '正在加载统计数据...',
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'API: ${ApiConfig.baseUrl}',
+                style: const TextStyle(fontSize: 10, color: Colors.blueGrey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (errorMessage != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: Colors.red,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  '加载失败',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  errorMessage!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '调试信息:',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'API地址: ${ApiConfig.baseUrl}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '可能的原因:',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '1. 后端服务器未启动\n2. API地址配置错误\n3. 网络连接问题\n4. 防火墙阻止连接',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _loadStats,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('重新加载'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFB778),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      onPressed: _runDiagnostics,
+                      icon: const Icon(Icons.bug_report),
+                      label: const Text('诊断'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('统计分析'),
+        actions: [
+          // 数据源切换按钮
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: useMockData ? Colors.orange.shade100 : Colors.blue.shade100,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  useMockData ? Icons.science : Icons.cloud,
+                  size: 16,
+                  color: useMockData ? Colors.orange : Colors.blue,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  useMockData ? '模拟数据' : '真实API',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: useMockData ? Colors.orange : Colors.blue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.sync_alt),
+            onPressed: _toggleDataSource,
+            tooltip: '切换数据源',
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.only(top: 80, left: 24, right: 24, bottom: 120),
         child: Column(

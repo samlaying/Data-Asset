@@ -3,11 +3,11 @@ import 'package:http/http.dart' as http;
 import '../models/item.dart';
 import '../models/expense.dart';
 import '../models/stats.dart';
+import '../config/api_config.dart';
 
 class ApiService {
-  // TODO: Replace with your actual backend URL
-  // Use 10.0.2.2 for Android emulator, localhost for iOS simulator
-  static const String baseUrl = 'http://10.0.2.2:3000/api';
+  // 使用配置文件中的API地址
+  static String get baseUrl => ApiConfig.baseUrl;
 
   // --- Items ---
 
